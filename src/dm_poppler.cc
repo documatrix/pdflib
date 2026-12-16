@@ -80,6 +80,15 @@ gboolean get_words( PopplerPage *page, Word** words, guint *n_words )
   /* no word found */
   if ( word_length == 0 )
   {
+    /* The caller reads the out parameters also if no word was found. */
+    *words = NULL;
+    *n_words = 0;
+
+#if POPPLER_CHECK_VERSION(21, 10, 0)
+#else
+    /* makeWordList returns an empty list (not NULL) for a page without text. */
+    delete wordlist;
+#endif
     delete gfx;
     delete text_dev;
     return gFalse;
@@ -235,6 +244,12 @@ gboolean get_elements( PopplerPage *page, ForPath **paths, guint *n_paths, ForIm
   /* no paths and images found */
   if ( path_number == 0 && image_number == 0 )
   {
+    /* The caller reads the out parameters also if nothing was found. */
+    *paths = NULL;
+    *n_paths = 0;
+    *images = NULL;
+    *n_images = 0;
+
     delete gfx;
     delete for_dev;
     poppler_page_free_image_mapping( mapping );
