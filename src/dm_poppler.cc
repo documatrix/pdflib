@@ -77,21 +77,28 @@ gboolean get_words( PopplerPage *page, Word** words, guint *n_words )
 #endif
   const int word_length = wordlist != NULL ? wordlist->getLength( ) : 0;
 
+  /* The caller reads the out parameters also if no word was found.
+   * g_new returns NULL for a length of 0. */
+  *words = g_new( Word, word_length );
+  *n_words = word_length;
+
   /* no word found */
   if ( word_length == 0 )
   {
+#if POPPLER_CHECK_VERSION(21, 10, 0)
+#else
+    /* makeWordList returns an empty list (not NULL) for a page without text. */
+    delete wordlist;
+#endif
     delete gfx;
     delete text_dev;
     return gFalse;
   }
 
   TextWord *word;
-  *words = g_new( Word, word_length );
   Word* word_i;
   double xMinA, yMinA, xMaxA, yMaxA;
   double red, green, blue;
-
-  *n_words = word_length;
 
   /* Save the wordlist into an wordarray */
   for ( int i = 0; i < word_length; i ++ )
@@ -232,6 +239,13 @@ gboolean get_elements( PopplerPage *page, ForPath **paths, guint *n_paths, ForIm
   Image *current_image = for_dev->getImageList( );
   int image_number = for_dev->getImageCount( );
 
+  /* The caller reads the out parameters also if nothing was found.
+   * g_new returns NULL for a length of 0. */
+  *paths = g_new( ForPath, path_number );
+  *n_paths = path_number;
+  *images = g_new( ForImage, image_number );
+  *n_images = image_number;
+
   /* no paths and images found */
   if ( path_number == 0 && image_number == 0 )
   {
@@ -240,9 +254,6 @@ gboolean get_elements( PopplerPage *page, ForPath **paths, guint *n_paths, ForIm
     poppler_page_free_image_mapping( mapping );
     return gFalse;
   }
-
-  *paths = g_new( ForPath, path_number );
-  *n_paths = path_number;
 
   ForPath *path_i;
 
@@ -298,9 +309,6 @@ gboolean get_elements( PopplerPage *page, ForPath **paths, guint *n_paths, ForIm
 
     current_path = current_path->next;
   }
-
-  *images = g_new( ForImage, image_number );
-  *n_images = image_number;
 
   ForImage *image_i;
 
